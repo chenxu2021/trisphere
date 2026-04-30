@@ -1,0 +1,8 @@
+feat: rich curriculum data with knowledge points, exercises, code experiments
+
+- Add CurriculumLoader with dataclass models (KnowledgePoint, Resource, Exercise, CodeExperiment)
+- 12 rich JSON curriculum files across 3 disciplines x 4 phases
+- Curriculum API endpoints: /api/curriculum/<discipline>/<int:week> and /api/curriculum/week/<int:week>
+- LearningPathBuilder now integrates with CurriculumLoader for richer task descriptions
+- Fix: make parser robust against extra fields in JSON (safe dataclass construction)
+- Fix: add Git to User PATH for terminal access

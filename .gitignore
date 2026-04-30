@@ -27,6 +27,8 @@ data/
 *.json
 !requirements.txt
 !**/__init__.py
+!trisphere/curriculum/data/**/*.json
+!COMMIT_MSG.txt
 
 # Web
 node_modules/

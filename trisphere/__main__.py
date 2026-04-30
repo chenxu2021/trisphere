@@ -288,7 +288,7 @@ def main():
 
     p_web = subparsers.add_parser("web", help="Launch web interface")
     p_web.add_argument("--host", type=str, default="127.0.0.1", help="Host address")
-    p_web.add_argument("--port", type=int, default=5000, help="Port number")
+    p_web.add_argument("--port", type=int, default=8000, help="Port number")
     p_web.set_defaults(func=cmd_web)
 
     args = parser.parse_args()
