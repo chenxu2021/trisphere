@@ -362,6 +362,168 @@
             </div>
         </div>
 
+        <!-- ===== CURRICULUM ===== -->
+        <div v-if="currentTab==='curriculum'" class="card-enter">
+            <div class="flex items-center justify-between mb-8 mt-4">
+                <h1 class="text-3xl font-bold">📚 课程大纲</h1>
+                <div class="flex gap-2">
+                    <button @click="currWeek=Math.max(1,currWeek-1)" class="btn btn-secondary text-sm">← 上周</button>
+                    <span class="flex items-center text-lg font-semibold text-slate-300">第 {{currWeek}} 周</span>
+                    <button @click="currWeek=Math.min(52,currWeek+1)" class="btn btn-secondary text-sm">下周 →</button>
+                </div>
+            </div>
+
+            <!-- Discipline Tabs -->
+            <div class="flex gap-2 mb-6">
+                <button v-for="d in ['math','natural_science','computer_science']" :key="d"
+                    @click="currDiscipline=d"
+                    class="tab-btn text-sm px-4 py-2"
+                    :class="{active:currDiscipline===d}">
+                    {{d==='math'?'📐 数学':d==='natural_science'?'🔬 自然科学':'💻 计算机科学'}}
+                </button>
+                <button @click="currDiscipline='all'"
+                    class="tab-btn text-sm px-4 py-2"
+                    :class="{active:currDiscipline==='all'}">
+                    🌐 三科融合
+                </button>
+            </div>
+
+            <!-- Single Discipline View -->
+            <div v-if="currDiscipline!=='all' && currEntry" class="space-y-6">
+                <div class="glass rounded-xl p-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="text-3xl">{{currDiscipline==='math'?'📐':currDiscipline==='natural_science'?'🔬':'💻'}}</span>
+                        <div>
+                            <h2 class="text-2xl font-bold">{{currEntry.title}}</h2>
+                            <p class="text-sm text-slate-400 mt-1">Phase {{currEntry.phase}} · 预计 {{currEntry.estimated_minutes}} 分钟</p>
+                        </div>
+                    </div>
+                    <p v-if="currEntry.overview" class="text-slate-300 leading-relaxed">{{currEntry.overview}}</p>
+                </div>
+
+                <!-- Knowledge Points -->
+                <div v-if="currEntry.knowledge_points && currEntry.knowledge_points.length" class="glass rounded-xl p-6">
+                    <h3 class="text-lg font-semibold mb-4">📖 知识点 ({{currEntry.knowledge_points.length}})</h3>
+                    <div class="space-y-3">
+                        <div v-for="(kp, i) in currEntry.knowledge_points" :key="i"
+                            class="border-l-2 pl-4 py-2"
+                            :class="kp.depth==='core' ? 'border-blue-500' : kp.depth==='advanced' ? 'border-purple-500' : 'border-slate-600'">
+                            <div class="font-medium">{{kp.title}}</div>
+                            <div v-if="kp.description" class="text-sm text-slate-400 mt-1">{{kp.description}}</div>
+                            <div class="text-xs mt-1">
+                                <span v-if="kp.depth==='core'" class="text-blue-400">核心</span>
+                                <span v-else-if="kp.depth==='advanced'" class="text-purple-400">进阶</span>
+                                <span v-else class="text-slate-500">选修</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Exercises -->
+                <div v-if="currEntry.exercises && currEntry.exercises.length" class="glass rounded-xl p-6">
+                    <h3 class="text-lg font-semibold mb-4">✏️ 练习 ({{currEntry.exercises.length}})</h3>
+                    <div class="space-y-4">
+                        <div v-for="(ex, i) in currEntry.exercises" :key="i"
+                            class="rounded-lg p-4"
+                            :class="ex.level==='easy' ? 'bg-green-900/20' : ex.level==='core' ? 'bg-blue-900/20' : 'bg-purple-900/20'">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="text-xs px-2 py-0.5 rounded-full font-medium"
+                                    :class="ex.level==='easy' ? 'bg-green-500/20 text-green-400' : ex.level==='core' ? 'bg-blue-500/20 text-blue-400' : 'bg-purple-500/20 text-purple-400'">
+                                    {{ex.level==='easy'?'入门':ex.level==='core'?'核心':'挑战'}}
+                                </span>
+                                <span class="text-sm font-medium">练习 {{i+1}}</span>
+                            </div>
+                            <p class="text-sm text-slate-300">{{ex.question}}</p>
+                            <div v-if="ex.hint" @click="ex.showHint=!ex.showHint" class="mt-2">
+                                <span class="text-xs text-yellow-400 cursor-pointer hover:underline">💡 提示</span>
+                                <p v-if="ex.showHint" class="text-xs text-slate-400 mt-1">{{ex.hint}}</p>
+                            </div>
+                            <div v-if="ex.solution" @click="ex.showSolution=!ex.showSolution" class="mt-2">
+                                <span class="text-xs text-green-400 cursor-pointer hover:underline">🔍 解答</span>
+                                <p v-if="ex.showSolution" class="text-xs text-slate-400 mt-1 whitespace-pre-wrap">{{ex.solution}}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Code Experiments -->
+                <div v-if="currEntry.code_experiments && currEntry.code_experiments.length" class="glass rounded-xl p-6">
+                    <h3 class="text-lg font-semibold mb-4">💻 代码实验 ({{currEntry.code_experiments.length}})</h3>
+                    <div v-for="(ce, i) in currEntry.code_experiments" :key="i"
+                        class="mb-4 last:mb-0 rounded-lg bg-slate-800/50 p-4">
+                        <div class="font-medium mb-1">{{ce.title}}</div>
+                        <p class="text-sm text-slate-400 mb-2">{{ce.description}}</p>
+                        <div class="text-xs text-slate-500 mb-1">语言: {{ce.language}}</div>
+                        <pre v-if="ce.starter_code" class="bg-slate-900 rounded-lg p-3 text-sm overflow-x-auto"><code>{{ce.starter_code}}</code></pre>
+                    </div>
+                </div>
+
+                <!-- Resources -->
+                <div v-if="currEntry.resources && currEntry.resources.length" class="glass rounded-xl p-6">
+                    <h3 class="text-lg font-semibold mb-4">📚 推荐资源 ({{currEntry.resources.length}})</h3>
+                    <div class="space-y-2">
+                        <div v-for="(r, i) in currEntry.resources" :key="i"
+                            class="flex items-center gap-3 p-3 rounded-lg hover:bg-white/5 transition-colors">
+                            <span>{{r.type==='video'?'🎬':r.type==='article'?'📄':r.type==='book'?'📖':'🎮'}}</span>
+                            <div class="flex-1">
+                                <div class="text-sm font-medium">{{r.title}}</div>
+                                <div class="text-xs text-slate-500">
+                                    <span v-if="r.duration_minutes">{{r.duration_minutes}} 分钟 · </span>
+                                    {{r.type==='video'?'视频':r.type==='article'?'文章':r.type==='book'?'书籍':'交互式'}}
+                                </div>
+                            </div>
+                            <a v-if="r.url" :href="r.url" target="_blank" class="text-blue-400 text-sm hover:underline">查看 →</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Connected Disciplines -->
+                <div v-if="currEntry.connected_disciplines && currEntry.connected_disciplines.length" class="glass rounded-xl p-6">
+                    <h3 class="text-lg font-semibold mb-3">🔗 跨学科关联</h3>
+                    <div class="flex flex-wrap gap-2">
+                        <span v-for="cd in currEntry.connected_disciplines" :key="cd"
+                            class="px-3 py-1 rounded-full text-sm"
+                            :class="cd==='math'?'bg-blue-500/20 text-blue-400':cd==='natural_science'?'bg-green-500/20 text-green-400':'bg-purple-500/20 text-purple-400'">
+                            {{cd==='math'?'📐 数学':cd==='natural_science'?'🔬 自然科学':'💻 计算机科学'}}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading / Not Found -->
+            <div v-else-if="currDiscipline!=='all' && !currEntry" class="glass rounded-xl p-12 text-center text-slate-500">
+                <div class="text-4xl mb-4">📭</div>
+                <p>第 {{currWeek}} 周的课程暂未加载</p>
+            </div>
+
+            <!-- All 3 Disciplines View -->
+            <div v-if="currDiscipline==='all' && currWeekEntries.length" class="space-y-8">
+                <div v-for="entry in currWeekEntries" :key="entry.discipline" class="glass rounded-xl p-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="text-3xl">{{entry.discipline==='math'?'📐':entry.discipline==='natural_science'?'🔬':'💻'}}</span>
+                        <div>
+                            <h2 class="text-xl font-bold">{{entry.title}}</h2>
+                            <p class="text-xs text-slate-500">{{entry.knowledge_points.length}} 知识点 · {{entry.estimated_minutes}} 分钟</p>
+                        </div>
+                    </div>
+                    <p v-if="entry.overview" class="text-sm text-slate-300 mb-3">{{entry.overview}}</p>
+                    <div class="flex flex-wrap gap-2">
+                        <span v-for="kp in entry.knowledge_points.slice(0,5)" :key="kp.title"
+                            class="text-xs px-2 py-1 rounded-full bg-slate-700/50 text-slate-300">
+                            {{kp.title}}
+                        </span>
+                        <span v-if="entry.knowledge_points.length>5" class="text-xs text-slate-500 self-center">
+                            +{{entry.knowledge_points.length-5}} 更多
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div v-else-if="currDiscipline==='all' && !currWeekEntries.length" class="glass rounded-xl p-12 text-center text-slate-500">
+                <div class="text-4xl mb-4">📭</div>
+                <p>第 {{currWeek}} 周的课程暂未加载</p>
+            </div>
+        </div>
+
         <!-- ===== ASK AI ===== -->
         <div v-if="currentTab==='ask'" class="card-enter">
             <h1 class="text-3xl font-bold mb-4 mt-4">🤖 AI 导师</h1>
@@ -417,6 +579,7 @@ createApp({
                 {id:'projects', icon:'📦', label:'项目'},
                 {id:'cards', icon:'🃏', label:'卡片'},
                 {id:'graph', icon:'🔗', label:'图谱'},
+                {id:'curriculum', icon:'📚', label:'课程'},
                 {id:'ask', icon:'🤖', label:'AI'},
             ],
             // Dashboard
@@ -447,6 +610,11 @@ createApp({
             askDiscipline: 'all',
             askResponse: '',
             asking: false,
+            // Curriculum
+            currWeek: 1,
+            currDiscipline: 'math',
+            currEntry: null,
+            currWeekEntries: [],
             nodeColors: {math:'#3b82f6', natural_science:'#34d399', computer_science:'#a78bfa'},
         };
     },
@@ -580,6 +748,25 @@ createApp({
             await fetch('/api/init', {method:'POST'});
             await this.loadAll();
         },
+        async loadCurriculum() {
+            if (this.currDiscipline === 'all') {
+                const d = await this.fetchJSON(`/api/curriculum/week/${this.currWeek}`);
+                this.currWeekEntries = d.entries || [];
+                this.currEntry = null;
+            } else {
+                const d = await this.fetchJSON(`/api/curriculum/${this.currDiscipline}/${this.currWeek}`);
+                if (d.error) {
+                    this.currEntry = null;
+                } else {
+                    // Add showHint/showSolution reactive props
+                    if (d.exercises) {
+                        d.exercises.forEach(ex => { ex.showHint = false; ex.showSolution = false; });
+                    }
+                    this.currEntry = d;
+                }
+                this.currWeekEntries = [];
+            }
+        },
         async loadAll() {
             await Promise.all([
                 this.loadDashboard(),
@@ -596,8 +783,11 @@ createApp({
             if(tab==='projects') this.loadProjects();
             if(tab==='cards') this.loadCards();
             if(tab==='graph') this.loadGraph();
+            if(tab==='curriculum') this.loadCurriculum();
         },
         weekNum() { this.loadWeek(); },
+        currWeek() { this.loadCurriculum(); },
+        currDiscipline() { this.loadCurriculum(); },
     },
     mounted() {
         this.loadAll();
