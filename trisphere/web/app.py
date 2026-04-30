@@ -16,6 +16,7 @@ from ..project_workshop.manager import ProjectWorkshop
 from ..ai_tutor.tutor import AITutor
 from ..dashboard.stats import StatsTracker
 from ..knowledge_graph.builder import KnowledgeGraph
+from ..curriculum.loader import CurriculumLoader
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'trisphere-secret-key'
@@ -232,6 +233,27 @@ def api_report(week):
         'completed_tasks': progress['completed_tasks'],
         'completion_rate': progress['completion_rate'],
         'by_discipline': by_discipline,
+    })
+
+
+@app.route('/api/curriculum/<discipline>/<int:week>')
+def api_curriculum(discipline, week):
+    """获取某学科某周的详细课程内容"""
+    loader = CurriculumLoader()
+    entry = loader.get_entry(discipline, week)
+    if entry is None:
+        return jsonify({'error': '课程未找到'}), 404
+    return jsonify(entry.to_dict())
+
+
+@app.route('/api/curriculum/week/<int:week>')
+def api_curriculum_week(week):
+    """获取一整周的跨学科课程内容"""
+    loader = CurriculumLoader()
+    entries = loader.get_entries_for_week(week)
+    return jsonify({
+        'week': week,
+        'entries': [e.to_dict() for e in entries],
     })
 
 

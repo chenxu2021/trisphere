@@ -3,10 +3,13 @@
 """
 
 from datetime import datetime, date, timedelta
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 import uuid
+import json
+import os
 
 from ..core import StudyTask, DailyPlan, Discipline, PHASES, Storage
+from ..curriculum.loader import CurriculumLoader, CurriculumEntry
 
 
 class LearningPathBuilder:
