@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trisphere 🌐 三域融通</title>
+    <script src="https://cdn.tailwindcss.com">
+</script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        * { font-family: 'Inter', system-ui, sans-serif; }
+        body { background: #0f172a; color: #e2e8f0; }
+        .glass { background: rgba(30,41,59,.6); backdrop-filter: blur(20px); border: 1px solid rgba(148,163,184,.1); }
+        .glass-hover:hover { background: rgba(30,41,59,.8); border-color: rgba(148,163,184,.2); }
+        .gradient-text { background: linear-gradient(135deg,#60a5fa,#a78bfa,#34d399); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .card-enter { animation: slideUp .3s ease-out; }
+        @keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+        .progress-ring { transition: stroke-dashoffset .8s ease; }
+        .node-circle { cursor:pointer; transition: all .2s; }
+        .node-circle:hover { r: 6; filter: brightness(1.3); }
+        .link-line { stroke: rgba(148,163,184,.2); stroke-width: 1.5; }
+        .input-field { background:rgba(15,23,42,.6); border:1px solid rgba(148,163,184,.15); border-radius:8px; padding:10px 14px; color:#e2e8f0; width:100%; outline:none; transition:border-color .2s; }
+        .input-field:focus { border-color:#60a5fa; }
+        .btn { padding:10px 20px; border-radius:8px; font-weight:600; cursor:pointer; transition:all .2s; border:none; }
+        .btn-primary { background:linear-gradient(135deg,#3b82f6,#8b5cf6); color:#fff; }
+        .btn-primary:hover { transform:translateY(-1px); box-shadow:0 4px 20px rgba(59,130,246,.3); }
+        .btn-secondary { background:rgba(148,163,184,.1); color:#94a3b8; border:1px solid rgba(148,163,184,.15); }
+        .btn-secondary:hover { background:rgba(148,163,184,.2); }
+        .tab-btn { padding:10px 18px; border-radius:8px; font-weight:500; cursor:pointer; transition:all .2s; border:none; background:transparent; color:#64748b; }
+        .tab-btn.active { background:rgba(59,130,246,.15); color:#60a5fa; }
+        .tab-btn:hover:not(.active) { background:rgba(148,163,184,.08); color:#94a3b8; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.2); border-radius: 3px; }
+        .flashcard { perspective: 1000px; min-height: 200px; }
+        .flashcard-inner { transition: transform .5s; transform-style: preserve-3d; }
+        .flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+        .flashcard-front, .flashcard-back { backface-visibility: hidden; position: absolute; top:0; left:0; width:100%; height:100%; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:32px; border-radius:16px; }
+        .flashcard-back { transform: rotateY(180deg); background:rgba(30,41,59,.8); border:1px solid rgba(148,163,184,.15); }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <!-- Sidebar -->
+    <div class="fixed left-0 top-0 h-full w-64 glass border-r border-white/5 p-6 hidden lg:block z-50">
+        <div class="flex items-center gap-3 mb-10 mt-2">
+            <div class="text-3xl">🌐</div>
+            <div>
+                <div class="font-bold text-lg gradient-text">Trisphere</div>
+                <div class="text-xs text-slate-500">三域融通</div>
+            </div>
+        </div>
+        <nav class="space-y-1">
+            <button v-for="t in tabs" :key="t.id" @click="currentTab=t.id"
+                class="tab-btn w-full text-left flex items-center gap-3 text-sm"
+                :class="{active:currentTab===t.id}">
+                <span>{{t.icon}}</span>
+                <span>{{t.label}}</span>
+            </button>
+        </nav>
+        <div class="absolute bottom-6 left-6 right-6">
+            <div class="glass rounded-xl p-4 text-center">
+                <div class="text-xs text-slate-500 mb-1">今日进度</div>
+                <div class="text-2xl font-bold gradient-text">{{todayProgress}}%</div>
+                <div class="w-full bg-slate-700/50 rounded-full h-1.5 mt-2">
+                    <div class="bg-gradient-to-r from-blue-500 to-purple-500 h-1.5 rounded-full transition-all duration-500" :style="{width:todayProgress+'%'}"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Header -->
+    <div class="lg:hidden fixed top-0 left-0 right-0 glass z-50 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+            <span class="text-2xl">🌐</span>
+            <span class="font-bold gradient-text">Trisphere</span>
+        </div>
+        <div class="flex gap-1 overflow-x-auto">
+            <button v-for="t in tabs" :key="t.id" @click="currentTab=t.id"
+                class="tab-btn text-xs px-3 py-2" :class="{active:currentTab===t.id}">
+                {{t.icon}} {{t.label}}
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="lg:ml-64 pt-16 lg:pt-0 p-4 md:p-8 max-w-6xl mx-auto">
+
+        <!-- ===== DASHBOARD ===== -->
+        <div v-if="currentTab==='dashboard'" class="card-enter">
+            <div class="flex items-center justify-between mb-8 mt-4">
+                <div>
+                    <h1 class="text-3xl font-bold">📅 {{todayDate}}</h1>
+                    <p class="text-slate-400 mt-1">{{phaseName}} · {{phaseDescription}}</p>
+                </div>
+                <div class="flex gap-2">
+                    <button @click="cmdInit" class="btn btn-secondary text-sm">🔄 重新初始化</button>
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                <div v-for="s in statsCards" :key="s.label" class="glass rounded-xl p-4 glass-hover">
+                    <div class="text-2xl mb-1">{{s.icon}}</div>
+                    <div class="text-xs text-slate-500">{{s.label}}</div>
+                    <div class="text-xl font-bold mt-1">{{s.value}}</div>
+                </div>
+            </div>
+
+            <!-- Today's Tasks -->
+            <h2 class="text-xl font-semibold mb-4">⏰ 今日任务</h2>
+            <div v-if="todayTasks.length===0" class="glass rounded-xl p-8 text-center text-slate-500">
+                🎉 今天没有任务！休息或自由学习吧~
+            </div>
+            <div v-else class="space-y-3 mb-8">
+                <div v-for="task in todayTasks" :key="task.id"
+                    class="glass rounded-xl p-5 glass-hover flex items-center gap-4"
+                    :class="{'opacity-60':task.completed}">
+                    <div class="text-2xl">{{task.discipline_emoji}}</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="font-medium" :class="{'line-through':task.completed}">{{task.title}}</div>
+                        <div class="text-sm text-slate-500 mt-0.5">{{task.description}}</div>
+                    </div>
+                    <div class="text-right flex-shrink-0">
+                        <div class="text-sm font-mono text-slate-400">{{task.duration}}min</div>
+                        <div class="text-xs text-slate-600">{{task.discipline_label}}</div>
+                    </div>
+                    <div class="w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs"
+                        :class="task.completed ? 'bg-green-500 border-green-500 text-white' : 'border-slate-600'">
+                        <span v-if="task.completed">✓</span>
+                    </div>
+                </div>
+                <div class="text-sm text-slate-500 mt-2">⏱ 总计: {{totalTodayMinutes}} 分钟 ({{(totalTodayMinutes/60).toFixed(1)}} 小时)</div>
+            </div>
+
+            <!-- Quick Actions -->
+            <h2 class="text-xl font-semibold mb-4 mt-8">⚡ 快捷操作</h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <button @click="currentTab='week'" class="glass rounded-xl p-4 text-center glass-hover">
+                    <div class="text-2xl mb-1">📋</div>
+                    <div class="text-sm">本周计划</div>
+                </button>
+                <button @click="currentTab='cards'" class="glass rounded-xl p-4 text-center glass-hover">
+                    <div class="text-2xl mb-1">🃏</div>
+                    <div class="text-sm">复习卡片</div>
+                </button>
+                <button @click="currentTab='graph'" class="glass rounded-xl p-4 text-center glass-hover">
+                    <div class="text-2xl mb-1">🔗</div>
+                    <div class="text-sm">知识图谱</div>
+                </button>
+                <button @click="currentTab='ask'" class="glass rounded-xl p-4 text-center glass-hover">
+                    <div class="text-2xl mb-1">🤖</div>
+                    <div class="text-sm">AI 导师</div>
+                </button>
+            </div>
+        </div>
+
+        <!-- ===== WEEK PLAN ===== -->
+        <div v-if="currentTab==='week'" class="card-enter">
+            <div class="flex items-center justify-between mb-8 mt-4">
+                <h1 class="text-3xl font-bold">📋 第 {{weekNum}} 周</h1>
+                <div class="flex gap-2">
+                    <button @click="weekNum=Math.max(1,weekNum-1)" class="btn btn-secondary text-sm">← 上周</button>
+                    <button @click="weekNum=Math.min(52,weekNum+1)" class="btn btn-secondary text-sm">下周 →</button>
+                </div>
+            </div>
+            <div class="text-slate-400 mb-6">{{weekPhaseName}} · {{weekPhaseDescription}}</div>
+
+            <div class="space-y-4">
+                <div v-for="day in weekDays" :key="day.date"
+                    class="glass rounded-xl overflow-hidden">
+                    <div class="px-5 py-3 flex items-center justify-between border-b border-white/5">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold"
+                                :class="day.date===todayDate ? 'bg-gradient-to-br from-blue-500 to-purple-500 text-white' : 'bg-slate-700/50'">
+                                {{day.weekday_cn}}
+                            </div>
+                            <div>
+                                <div class="font-medium">{{day.date}}</div>
+                                <div class="text-xs text-slate-500">{{day.weekday}}</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 text-sm">
+                            <span class="text-slate-500">{{day.completion_rate}}%</span>
+                            <div class="w-20 bg-slate-700/50 rounded-full h-1.5">
+                                <div class="bg-gradient-to-r from-blue-500 to-purple-500 h-1.5 rounded-full" :style="{width:day.completion_rate+'%'}"></div>
+                            </div>
+                            <span class="text-slate-500 font-mono">{{day.total_minutes}}min</span>
+                        </div>
+                    </div>
+                    <div v-if="day.tasks.length===0" class="p-5 text-center text-slate-500 text-sm">休息日</div>
+                    <div v-else class="p-3 space-y-2">
+                        <div v-for="task in day.tasks" :key="task.id"
+                            class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/5 transition-colors">
+                            <span>{{task.discipline_emoji}}</span>
+                            <span class="flex-1 text-sm">{{task.title}}</span>
+                            <span class="text-xs text-slate-500">{{task.duration}}min</span>
+                            <span :class="task.completed ? 'text-green-400' : 'text-slate-600'">
+                                {{task.completed ? '✓' : '○'}}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== PROJECTS ===== -->
+        <div v-if="currentTab==='projects'" class="card-enter">
+            <h1 class="text-3xl font-bold mb-8 mt-4">📦 实战项目</h1>
+            <div class="grid md:grid-cols-2 gap-4">
+                <div v-for="p in projects" :key="p.id"
+                    class="glass rounded-xl p-6 glass-hover">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex gap-1">
+                            <span v-for="d in p.disciplines" :key="d.key" :title="d.label">{{d.emoji}}</span>
+                        </div>
+                        <span class="text-xs px-2 py-1 rounded-full"
+                            :class="p.status==='completed' ? 'bg-green-500/20 text-green-400' : p.status==='in_progress' ? 'bg-blue-500/20 text-blue-400' : 'bg-slate-700/50 text-slate-400'">
+                            {{p.status==='completed'?'已完成':p.status==='in_progress'?'进行中':'待开始'}}
+                        </span>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-1">{{p.title}}</h3>
+                    <p class="text-sm text-slate-400 mb-4">{{p.description}}</p>
+                    <div v-if="p.objectives.length" class="mb-3">
+                        <div class="text-xs text-slate-500 mb-1">目标</div>
+                        <div v-for="obj in p.objectives" :key="obj" class="text-xs text-slate-400 flex items-start gap-2">
+                            <span class="text-blue-400 mt-0.5">→</span> {{obj}}
+                        </div>
+                    </div>
+                    <div v-if="p.deliverables.length">
+                        <div class="text-xs text-slate-500 mb-1">交付物</div>
+                        <div v-for="d in p.deliverables" :key="d" class="text-xs text-slate-400 flex items-start gap-2">
+                            <span class="text-purple-400 mt-0.5">•</span> {{d}}
+                        </div>
+                    </div>
+                    <div class="text-xs text-slate-600 mt-3">Phase {{p.phase}}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== CARDS ===== -->
+        <div v-if="currentTab==='cards'" class="card-enter">
+            <div class="flex items-center justify-between mb-8 mt-4">
+                <h1 class="text-3xl font-bold">🃏 记忆卡片</h1>
+                <div class="flex gap-2">
+                    <button @click="showAddCard=!showAddCard" class="btn btn-secondary text-sm">+ 添加卡片</button>
+                    <button @click="startCardReview" class="btn btn-primary text-sm">开始复习</button>
+                </div>
+            </div>
+            <div class="text-sm text-slate-400 mb-6">{{cards.length}} 张卡片待复习</div>
+
+            <!-- Add Card Form -->
+            <div v-if="showAddCard" class="glass rounded-xl p-6 mb-6">
+                <h3 class="font-semibold mb-4">📝 添加新卡片</h3>
+                <div class="space-y-3">
+                    <input v-model="newCard.question" placeholder="问题" class="input-field">
+                    <textarea v-model="newCard.answer" placeholder="答案" class="input-field" rows="3"></textarea>
+                    <select v-model="newCard.discipline" class="input-field">
+                        <option value="math">📐 数学</option>
+                        <option value="natural_science">🔬 自然科学</option>
+                        <option value="computer_science">💻 计算机科学</option>
+                    </select>
+                    <button @click="submitCard" class="btn btn-primary">保存卡片</button>
+                </div>
+            </div>
+
+            <!-- Review Mode -->
+            <div v-if="reviewMode" class="glass rounded-xl p-8 mb-6 text-center">
+                <div v-if="reviewIndex < reviewCards.length">
+                    <div class="text-sm text-slate-500 mb-2">{{reviewIndex+1}} / {{reviewCards.length}}</div>
+                    <div class="flashcard" :class="{flipped:showAnswer}" @click="showAnswer=!showAnswer">
+                        <div class="flashcard-inner relative" style="min-height:220px">
+                            <div class="flashcard-front glass rounded-2xl">
+                                <div class="text-4xl mb-4">{{reviewCards[reviewIndex].discipline_emoji}}</div>
+                                <div class="text-lg font-medium">{{reviewCards[reviewIndex].question}}</div>
+                                <div class="text-xs text-slate-500 mt-6">点击翻转</div>
+                            </div>
+                            <div class="flashcard-back rounded-2xl">
+                                <div class="text-lg">{{reviewCards[reviewIndex].answer}}</div>
+                                <div class="mt-6 text-xs text-slate-500">记得怎么样？</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div v-if="showAnswer" class="flex items-center justify-center gap-2 mt-4 flex-wrap">
+                        <button v-for="n in 6" :key="n-1" @click="rateCard(n-1)"
+                            class="btn text-sm px-4 py-2"
+                            :class="n-1<3 ? 'btn-secondary' : 'btn-primary'">
+                            {{['忘记','困难','勉强','不错','很好','完美'][n-1]}}
+                        </button>
+                    </div>
+                </div>
+                <div v-else class="py-8">
+                    <div class="text-4xl mb-4">🎉</div>
+                    <div class="text-lg font-medium">复习完成！</div>
+                    <button @click="reviewMode=false" class="btn btn-primary mt-4">返回</button>
+                </div>
+            </div>
+
+            <!-- Card List -->
+            <div v-if="!reviewMode" class="space-y-3">
+                <div v-for="card in cards" :key="card.id"
+                    class="glass rounded-xl p-5 glass-hover">
+                    <div class="flex items-start gap-3">
+                        <span class="text-2xl">{{card.discipline_emoji}}</span>
+                        <div class="flex-1">
+                            <div class="font-medium">{{card.question}}</div>
+                            <div class="text-sm text-slate-400 mt-1">{{card.answer}}</div>
+                            <div class="flex items-center gap-4 mt-2 text-xs text-slate-500">
+                                <span>🔄 复习 {{card.repetitions}} 次</span>
+                                <span>📅 下次 {{card.next_review}}</span>
+                                <span>🎯 {{card.ease_factor}}x</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== KNOWLEDGE GRAPH ===== -->
+        <div v-if="currentTab==='graph'" class="card-enter">
+            <h1 class="text-3xl font-bold mb-8 mt-4">🔗 知识图谱</h1>
+            <div class="glass rounded-xl p-4 md:p-8 mb-6">
+                <svg :viewBox="`0 0 ${svgW} ${svgH}`" class="w-full" style="max-height:500px">
+                    <!-- Links -->
+                    <line v-for="(link,i) in graphLinks" :key="'l'+i"
+                        :x1="link.x1" :y1="link.y1" :x2="link.x2" :y2="link.y2"
+                        class="link-line" />
+                    <!-- Nodes -->
+                    <g v-for="(node,i) in graphNodes" :key="'n'+i"
+                        :transform="`translate(${node.x},${node.y})`"
+                        class="node-circle" @click="node.expanded=!node.expanded">
+                        <circle :r="8" :fill="nodeColor(node.discipline)" opacity="0.8"/>
+                        <text text-anchor="middle" dy="3" fill="#fff" font-size="7" font-weight="600">
+                            {{node.title.slice(0,2)}}
+                        </text>
+                        <text text-anchor="middle" dy="20" fill="#94a3b8" font-size="10" font-weight="500">
+                            {{node.title}}
+                        </text>
+                    </g>
+                </svg>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                <div v-for="node in graphNodes" :key="node.id"
+                    class="glass rounded-xl p-4 glass-hover"
+                    @click="node.expanded=!node.expanded">
+                    <div class="flex items-center gap-2 mb-1">
+                        <span>{{node.discipline_emoji}}</span>
+                        <span class="font-medium text-sm">{{node.title}}</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs text-slate-500">
+                        <span v-if="node.connections.length">🔗 {{node.connections.length}} 关联</span>
+                        <span>🎯 {{Math.round(node.mastery_level*100)}}%</span>
+                    </div>
+                    <div v-if="node.expanded && node.connections.length" class="mt-2 text-xs text-slate-400">
+                        <div v-for="(connId,j) in node.connections.slice(0,5)" :key="j" class="flex items-center gap-1">
+                            <span class="text-blue-400">→</span>
+                            <span>{{getNodeTitle(connId)}}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== ASK AI ===== -->
+        <div v-if="currentTab==='ask'" class="card-enter">
+            <h1 class="text-3xl font-bold mb-4 mt-4">🤖 AI 导师</h1>
+            <p class="text-slate-400 mb-8">向 AI 导师提问数学、自然科学或计算机科学的问题</p>
+
+            <div class="glass rounded-xl p-6 mb-6">
+                <div class="flex gap-2 mb-4">
+                    <button v-for="d in ['all','math','natural_science','computer_science']" :key="d"
+                        @click="askDiscipline=d"
+                        class="tab-btn text-sm px-4 py-2"
+                        :class="{active:askDiscipline===d}">
+                        {{d==='all'?'🌐 综合':d==='math'?'📐 数学':d==='natural_science'?'🔬 科学':'💻 计算机'}}
+                    </button>
+                </div>
+                <div class="flex gap-3">
+                    <input v-model="askQuestion" @keyup.enter="submitQuestion"
+                        placeholder="输入你的问题..." class="input-field flex-1">
+                    <button @click="submitQuestion" class="btn btn-primary" :disabled="asking">
+                        {{asking ? '思考中...' : '提问'}}
+                    </button>
+                </div>
+            </div>
+
+            <div v-if="askResponse" class="glass rounded-xl p-6 whitespace-pre-wrap leading-relaxed">
+                <div class="flex items-center gap-2 mb-4 text-sm text-slate-500">
+                    <span>🤖 AI 导师</span>
+                    <span>•</span>
+                    <span>{{askDiscipline==='all'?'综合':askDiscipline==='math'?'数学':askDiscipline==='natural_science'?'自然科学':'计算机科学'}}</span>
+                </div>
+                {{askResponse}}
+            </div>
+            <div v-else class="glass rounded-xl p-12 text-center text-slate-500">
+                <div class="text-4xl mb-4">👋</div>
+                <p>有什么问题想问我？</p>
+                <p class="text-sm mt-2">比如："导数和积分的区别是什么？"</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/vue@3/dist/vue.global.js">
+</script>
+<script>
+const {createApp} = Vue;
+
+createApp({
+    data() {
+        return {
+            currentTab: 'dashboard',
+            tabs: [
+                {id:'dashboard', icon:'📊', label:'看板'},
+                {id:'week', icon:'📋', label:'周计划'},
+                {id:'projects', icon:'📦', label:'项目'},
+                {id:'cards', icon:'🃏', label:'卡片'},
+                {id:'graph', icon:'🔗', label:'图谱'},
+                {id:'ask', icon:'🤖', label:'AI'},
+            ],
+            // Dashboard
+            todayDate: '',
+            phaseName: '', phaseDescription: '',
+            statsCards: [],
+            todayTasks: [],
+            // Week
+            weekNum: 1,
+            weekPhaseName: '', weekPhaseDescription: '',
+            weekDays: [],
+            // Projects
+            projects: [],
+            // Cards
+            cards: [],
+            showAddCard: false,
+            newCard: {question:'', answer:'', discipline:'math'},
+            reviewMode: false,
+            reviewCards: [],
+            reviewIndex: 0,
+            showAnswer: false,
+            // Graph
+            graphNodes: [],
+            graphLinks: [],
+            svgW: 800, svgH: 400,
+            // Ask
+            askQuestion: '',
+            askDiscipline: 'all',
+            askResponse: '',
+            asking: false,
+            nodeColors: {math:'#3b82f6', natural_science:'#34d399', computer_science:'#a78bfa'},
+        };
+    },
+    computed: {
+        totalTodayMinutes() {
+            return this.todayTasks.reduce((s,t)=>s+t.duration, 0);
+        },
+        todayProgress() {
+            if(!this.todayTasks.length) return 0;
+            const done = this.todayTasks.filter(t=>t.completed).length;
+            return Math.round(done/this.todayTasks.length*100);
+        },
+    },
+    methods: {
+        nodeColor(disc) { return this.nodeColors[disc] || '#64748b'; },
+        getNodeTitle(id) {
+            const n = this.graphNodes.find(n=>n.id===id);
+            return n ? n.title : id;
+        },
+        async fetchJSON(url) {
+            const r = await fetch(url);
+            return r.json();
+        },
+        async loadDashboard() {
+            const d = await this.fetchJSON('/api/dashboard');
+            this.todayDate = d.date;
+            this.phaseName = d.phase_name;
+            this.phaseDescription = d.phase_description;
+            this.todayTasks = d.today_tasks;
+            const s = d.stats;
+            this.statsCards = [
+                {icon:'🔥', label:'连续学习', value:s.streak_days+' 天'},
+                {icon:'✅', label:'完成任务', value:s.total_tasks_completed},
+                {icon:'⏱', label:'学习时长', value:s.total_hours+' 小时'},
+                {icon:'🃏', label:'复习卡片', value:s.cards_reviewed},
+            ];
+        },
+        async loadWeek() {
+            const d = await this.fetchJSON(`/api/week/${this.weekNum}`);
+            this.weekPhaseName = d.phase_name;
+            this.weekPhaseDescription = d.phase_description;
+            this.weekDays = d.days;
+        },
+        async loadProjects() {
+            const d = await this.fetchJSON('/api/projects');
+            this.projects = d.projects;
+        },
+        async loadCards() {
+            const d = await this.fetchJSON('/api/cards');
+            this.cards = d.cards;
+        },
+        async loadGraph() {
+            const d = await this.fetchJSON('/api/graph');
+            this.graphNodes = d.nodes;
+
+            // Layout nodes
+            const nodes = d.nodes;
+            const centerX = this.svgW/2, centerY = this.svgH/2;
+            const radius = Math.min(this.svgW,this.svgH)*0.32;
+
+            // Group by discipline
+            const groups = {math:[], natural_science:[], computer_science:[]};
+            nodes.forEach((n,i)=>{
+                n.x = centerX + radius*Math.cos(2*Math.PI*i/nodes.length - Math.PI/2);
+                n.y = centerY + radius*Math.sin(2*Math.PI*i/nodes.length - Math.PI/2);
+                n.expanded = false;
+                if(groups[n.discipline]) groups[n.discipline].push(n);
+            });
+
+            // Build links
+            const links = [];
+            const nodeMap = {};
+            nodes.forEach(n=>nodeMap[n.id]=n);
+            nodes.forEach(n=>{
+                (n.connections||[]).forEach(cid=>{
+                    const target = nodeMap[cid];
+                    if(target) links.push({x1:n.x,y1:n.y,x2:target.x,y2:target.y});
+                });
+            });
+            this.graphLinks = links;
+        },
+        async submitCard() {
+            if(!this.newCard.question || !this.newCard.answer) return;
+            await fetch('/api/cards/add', {
+                method:'POST',
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify(this.newCard),
+            });
+            this.newCard = {question:'',answer:'',discipline:'math'};
+            this.showAddCard = false;
+            await this.loadCards();
+        },
+        startCardReview() {
+            if(!this.cards.length) return;
+            this.reviewCards = [...this.cards];
+            this.reviewIndex = 0;
+            this.showAnswer = false;
+            this.reviewMode = true;
+        },
+        async rateCard(quality) {
+            await fetch('/api/cards/review', {
+                method:'POST',
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({card_id:this.reviewCards[this.reviewIndex].id, quality}),
+            });
+            this.reviewIndex++;
+            this.showAnswer = false;
+            if(this.reviewIndex>=this.reviewCards.length) {
+                await this.loadCards();
+                if(this.currentTab==='dashboard') await this.loadDashboard();
+            }
+        },
+        async submitQuestion() {
+            if(!this.askQuestion.trim()) return;
+            this.asking = true;
+            const discipline = this.askDiscipline==='all' ? null : this.askDiscipline;
+            try {
+                const res = await fetch('/api/ask', {
+                    method:'POST',
+                    headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify({question:this.askQuestion, discipline}),
+                });
+                const d = await res.json();
+                this.askResponse = d.response;
+            } catch(e) {
+                this.askResponse = '⚠️ 请先配置 API Key（设置环境变量 OPENAI_API_KEY）';
+            }
+            this.asking = false;
+        },
+        async cmdInit() {
+            await fetch('/api/init', {method:'POST'});
+            await this.loadAll();
+        },
+        async loadAll() {
+            await Promise.all([
+                this.loadDashboard(),
+                this.loadWeek(),
+                this.loadProjects(),
+                this.loadCards(),
+                this.loadGraph(),
+            ]);
+        },
+    },
+    watch: {
+        currentTab(tab) {
+            if(tab==='week') this.loadWeek();
+            if(tab==='projects') this.loadProjects();
+            if(tab==='cards') this.loadCards();
+            if(tab==='graph') this.loadGraph();
+        },
+        weekNum() { this.loadWeek(); },
+    },
+    mounted() {
+        this.loadAll();
+        // Auto refresh dashboard every 30s
+        setInterval(()=>{
+            this.loadDashboard();
+        },30000);
+    },
+}).mount('#app');
+</script>
+</body>
+</html>

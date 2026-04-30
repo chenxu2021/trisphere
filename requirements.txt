@@ -1,0 +1,18 @@
+# Trisphere 依赖
+# 核心功能无需任何额外依赖（纯 Python 标准库）
+# 以下为可选增强
+
+# 数据可视化
+matplotlib>=3.7.0
+
+# AI 导师（二选一）
+# openai>=1.0.0
+# anthropic>=0.30.0
+
+# 知识图谱可视化
+# networkx>=3.0
+# pyvis>=0.3.0
+
+# Web 看板（可选）
+# flask>=2.3.0
+# streamlit>=1.25.0
